@@ -10,14 +10,24 @@ const ramenLine =
 
 const lineRules: Record<string, boolean> = {
   fitsGate: ramenLine.length <= 200,
-  singleLine: !ramenLine.includes("\n"),
+  exactLength: ramenLine.length === 196,
+  singleLine: !/[\r\n]/.test(ramenLine),
+  singleSentence: ramenLine.endsWith(".") && !ramenLine.slice(0, -1).includes("."),
+  cleanSpacing: ramenLine === ramenLine.trim() && !ramenLine.includes("  "),
   brothTimed: ramenLine.includes("1L chicken stock 15m"),
   tareMeasured: ramenLine.includes("2T miso, 1T soy, 1t sesame oil"),
   noodlesTimed: ramenLine.includes("fresh ramen 90s"),
+  toppingsNamed: ["jammy egg", "spring onion", "nori", "chili crisp"]
+    .every((topping) => ramenLine.includes(topping)),
   trickLast: ramenLine.endsWith("grated frozen garlic butter."),
 };
-for (const [ruleName, ruleOk] of Object.entries(lineRules)) {
-  if (!ruleOk) throw new Error(`ramen line failed ${ruleName}`);
+// Report every broken rule at once, so a future edit to the line
+// surfaces all regressions in one run instead of one throw per fix.
+const failedRules = Object.entries(lineRules)
+  .filter(([, ruleOk]) => !ruleOk)
+  .map(([ruleName]) => ruleName);
+if (failedRules.length > 0) {
+  throw new Error(`ramen line failed: ${failedRules.join(", ")}`);
 }
 
 const lineTarget = process.env.ENTRY_OUT
